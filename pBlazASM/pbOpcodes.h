@@ -1,22 +1,22 @@
 
 /*
- *  Copyright © 2003..2013 : Henk van Kampen <henk@mediatronix.com>
- *
- *  This file is part of pBlazASM.
- *
- *  pBlazASM is free software: you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation, either version 3 of the License, or
- *  (at your option) any later version.
- *
- *  pBlazASM is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
- */
+    Copyright © 2003..2013 : Henk van Kampen <henk@mediatronix.com>
+
+    This file is part of pBlazASM.
+
+    pBlazASM is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    pBlazASM is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
+*/
 
 const symbol_t opcodes3[] = {
     // preferred mnemonics
@@ -134,7 +134,7 @@ const symbol_t opcodes6[] = {
     { tOPCODE, stOUTK,    "OUTPUTK",  {0x2B000}, -1 },
     { tOPCODE, stBANK,    "REGBANK",  {0x37000}, -1 },
     { tOPCODE, stMOVE6,   "TESTCY",   {0x0E000}, -1 },
-    { tOPCODE, stMOVE6,   "COMPARECY",{0x1E000}, -1 },
+    { tOPCODE, stMOVE6,   "COMPARECY", {0x1E000}, -1 },
     { tOPCODE, stSHIFT,   "HWBUILD",  {0x14080}, -1 }
 } ;
 

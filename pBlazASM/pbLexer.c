@@ -1,21 +1,21 @@
 /*
- *  Copyright © 2003..2013 : Henk van Kampen <henk@mediatronix.com>
- *
- *	This file is part of pBlazASM.
- *
- *  pBlazASM is free software: you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation, either version 3 of the License, or
- *  (at your option) any later version.
- *
- *  pBlazASM is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
- */
+    Copyright © 2003..2013 : Henk van Kampen <henk@mediatronix.com>
+
+    This file is part of pBlazASM.
+
+    pBlazASM is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    pBlazASM is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
+*/
 
 #include <ctype.h>
 #include <string.h>
@@ -60,7 +60,7 @@ symbol_t * tok_first( void ) {
 }
 
 inline symbol_t * tok_current( void ) {
-//    printf( "%s\n", ptok->text ) ;
+    //    printf( "%s\n", ptok->text ) ;
     return ptok ;
 }
 
@@ -73,7 +73,7 @@ symbol_t * tok_next( void ) {
     }
 }
 
-void tok_back(symbol_t * back ) {
+void tok_back( symbol_t * back ) {
     ptok = back ;
 }
 
@@ -200,7 +200,7 @@ bool lex( char * line, const bool mode ) {
                 end = ++s ;
                 ptok->type = tDCOLON ;
                 state = lsCopy ;
-          } else
+            } else
                 state = lsPunct ;
             break ;
 
@@ -225,9 +225,9 @@ bool lex( char * line, const bool mode ) {
                 s += 1 ;
                 if ( *s != '\0' )
                     s += 1 ;
-            } else if ( isgraph( *s ) || *s == ' ' ) {
+            } else if ( isgraph( *s ) || *s == ' ' )
                 s++ ;
-            } else
+            else
                 state = lsError ;
             break ;
 
@@ -273,7 +273,7 @@ bool lex( char * line, const bool mode ) {
             break ;
 
         case lsHex :
-            if ( isxdigit( *s ) || *s == '_'  )
+            if ( isxdigit( *s ) || *s == '_' )
                 s++ ;
             else {
                 end = s ;
@@ -410,7 +410,7 @@ bool lex( char * line, const bool mode ) {
             }
             break ;
 
-            // final token collector
+        // final token collector
         case lsCopy :
             pterm = term ;
             while ( start < end )

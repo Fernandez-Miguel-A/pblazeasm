@@ -1,27 +1,27 @@
 /*
-  dbuf.c - Dynamic buffer implementation
-  version 1.2.0, January 6th, 2007
+    dbuf.c - Dynamic buffer implementation
+    version 1.2.0, January 6th, 2007
 
-  Copyright (c) 2002-2007 Borut Razem
+    Copyright (c) 2002-2007 Borut Razem
 
-  This software is provided 'as-is', without any express or implied
-  warranty.  In no event will the authors be held liable for any damages
-  arising from the use of this software.
+    This software is provided 'as-is', without any express or implied
+    warranty.  In no event will the authors be held liable for any damages
+    arising from the use of this software.
 
-  Permission is granted to anyone to use this software for any purpose,
-  including commercial applications, and to alter it and redistribute it
-  freely, subject to the following restrictions:
+    Permission is granted to anyone to use this software for any purpose,
+    including commercial applications, and to alter it and redistribute it
+    freely, subject to the following restrictions:
 
-  1. The origin of this software must not be misrepresented; you must not
+    1. The origin of this software must not be misrepresented; you must not
      claim that you wrote the original software. If you use this software
      in a product, an acknowledgment in the product documentation would be
      appreciated but is not required.
-  2. Altered source versions must be plainly marked as such, and must not be
+    2. Altered source versions must be plainly marked as such, and must not be
      misrepresented as being the original software.
-  3. This notice may not be removed or altered from any source distribution.
+    3. This notice may not be removed or altered from any source distribution.
 
-  Borut Razem
-  borut.razem@siol.net
+    Borut Razem
+    borut.razem@siol.net
 */
 
 
@@ -32,246 +32,232 @@
 
 
 /*
- * Assure that the buffer is large enough to hold
- * current length + size bytes; enlarge it if necessary.
- *
- * Intended for internal use.
- */
+    Assure that the buffer is large enough to hold
+    current length + size bytes; enlarge it if necessary.
 
-int _dbuf_expand(struct dbuf_s *dbuf, size_t size)
-{
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+    Intended for internal use.
+*/
 
-  if (dbuf->len + size > dbuf->alloc) {
-    /* new_allocated_size = current_allocated_size * 2^n */
-    /* can this be optimized? */
-    do {
-      dbuf->alloc += dbuf->alloc;
+int _dbuf_expand( struct dbuf_s * dbuf, size_t size ) {
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
+
+    if ( dbuf->len + size > dbuf->alloc ) {
+        /* new_allocated_size = current_allocated_size * 2^n */
+        /* can this be optimized? */
+        do {
+            dbuf->alloc += dbuf->alloc;
+        } while ( dbuf->len + size > dbuf->alloc );
+
+        if ( ( dbuf->buf = realloc( dbuf->buf, dbuf->alloc ) ) == NULL )
+            return 0;
     }
-    while (dbuf->len + size > dbuf->alloc);
 
-    if ((dbuf->buf = realloc(dbuf->buf, dbuf->alloc)) == NULL)
-      return 0;
-  }
-
-  return 1;
+    return 1;
 }
 
 
 /*
- * Initialize the dbuf structure and
- * allocate buffer to hold size bytes.
- */
+    Initialize the dbuf structure and
+    allocate buffer to hold size bytes.
+*/
 
-int dbuf_init(struct dbuf_s *dbuf, size_t size)
-{
-  assert(size != 0);
+int dbuf_init( struct dbuf_s * dbuf, size_t size ) {
+    assert( size != 0 );
 
-  if (size == 0)
-    size = 1;
+    if ( size == 0 )
+        size = 1;
 
-  dbuf->len = 0;
-  dbuf->alloc = size;
-  return ((dbuf->buf = malloc(dbuf->alloc)) != NULL);
+    dbuf->len = 0;
+    dbuf->alloc = size;
+    return ( ( dbuf->buf = malloc( dbuf->alloc ) ) != NULL );
 }
 
 
 /*
- * Allocate new dbuf structure on the heap
- * and initialize it.
- *
- * See: dbuf_delete()
- */
+    Allocate new dbuf structure on the heap
+    and initialize it.
 
-struct dbuf_s *dbuf_new(size_t size)
-{
-  struct dbuf_s *dbuf;
+    See: dbuf_delete()
+*/
 
-  dbuf = (struct dbuf_s *)malloc(sizeof(struct dbuf_s));
-  if (dbuf != NULL) {
-    if (dbuf_init(dbuf, size) == 0) {
-      free(dbuf);
-      return NULL;
+struct dbuf_s * dbuf_new( size_t size ) {
+    struct dbuf_s * dbuf;
+
+    dbuf = ( struct dbuf_s * )malloc( sizeof( struct dbuf_s ) );
+    if ( dbuf != NULL ) {
+        if ( dbuf_init( dbuf, size ) == 0 ) {
+            free( dbuf );
+            return NULL;
+        }
     }
-  }
-  return dbuf;
+    return dbuf;
 }
 
 
 /*
- * Set the buffer size. Buffer size can be only decreased.
- */
+    Set the buffer size. Buffer size can be only decreased.
+*/
 
-int dbuf_set_length(struct dbuf_s *dbuf, size_t len)
-{
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(len <= dbuf->len);
+int dbuf_set_length( struct dbuf_s * dbuf, size_t len ) {
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( len <= dbuf->len );
 
-  if (len <= dbuf->len) {
-    dbuf->len = len;
-    return 1;
-  }
+    if ( len <= dbuf->len ) {
+        dbuf->len = len;
+        return 1;
+    }
 
-  return 0;
+    return 0;
 }
 
 
 /*
- * Append the buf to the end of the buffer.
- */
+    Append the buf to the end of the buffer.
+*/
 
-int dbuf_append(struct dbuf_s *dbuf, const void *buf, size_t len)
-{
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+int dbuf_append( struct dbuf_s * dbuf, const void * buf, size_t len ) {
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
 
-  if (_dbuf_expand(dbuf, len) != 0) {
-    memcpy(&(((char *)dbuf->buf)[dbuf->len]), buf, len);
-    dbuf->len += len;
-    return 1;
-  }
+    if ( _dbuf_expand( dbuf, len ) != 0 ) {
+        memcpy( &( ( ( char * )dbuf->buf )[dbuf->len] ), buf, len );
+        dbuf->len += len;
+        return 1;
+    }
 
-  return 0;
+    return 0;
 }
 
 
 /*
- * Add '\0' character at the end of the buffer without
- * count it in the dbuf->len.
- */
+    Add '\0' character at the end of the buffer without
+    count it in the dbuf->len.
+*/
 
-const char *dbuf_c_str(struct dbuf_s *dbuf)
-{
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+const char * dbuf_c_str( struct dbuf_s * dbuf ) {
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
 
-  if (_dbuf_expand(dbuf, 1) != 0) {
-    ((char *)dbuf->buf)[dbuf->len] = '\0';
+    if ( _dbuf_expand( dbuf, 1 ) != 0 ) {
+        ( ( char * )dbuf->buf )[dbuf->len] = '\0';
+        return dbuf->buf;
+    }
+
+    return NULL;
+}
+
+
+/*
+    Get the buffer pointer.
+*/
+
+const void * dbuf_get_buf( struct dbuf_s * dbuf ) {
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
+
     return dbuf->buf;
-  }
-
-  return NULL;
 }
 
 
 /*
- * Get the buffer pointer.
- */
+    Get the buffer length.
+*/
 
-const void *dbuf_get_buf(struct dbuf_s *dbuf)
-{
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+size_t dbuf_get_length( struct dbuf_s * dbuf ) {
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
 
-  return dbuf->buf;
+    return dbuf->len;
 }
 
 
 /*
- * Get the buffer length.
- */
+    Trim the allocated buffer to required size
+*/
 
-size_t dbuf_get_length(struct dbuf_s *dbuf)
-{
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+int dbuf_trim( struct dbuf_s * dbuf ) {
+    void * buf;
 
-  return dbuf->len;
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
+
+    buf = realloc( dbuf->buf, dbuf->len );
+
+    if ( buf != NULL ) {
+        dbuf->alloc = dbuf->len;
+        dbuf->buf = buf;
+    }
+
+    return buf != NULL;
 }
 
 
 /*
- * Trim the allocated buffer to required size
- */
+    Detach the buffer from dbuf structure.
+    The dbuf structure can be reused by
+    reinitializing it.
 
-int dbuf_trim(struct dbuf_s *dbuf)
-{
-  void *buf;
+    See: dbuf_init()
+*/
 
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
+void * dbuf_detach( struct dbuf_s * dbuf ) {
+    void * ret;
 
-  buf = realloc(dbuf->buf, dbuf->len);
+    assert( dbuf != NULL );
+    assert( dbuf->alloc != 0 );
+    assert( dbuf->buf != NULL );
 
-  if (buf != NULL) {
-    dbuf->alloc = dbuf->len;
-    dbuf->buf = buf;
-  }
+    ret = dbuf->buf;
+    dbuf->buf = NULL;
+    dbuf->len = 0;
+    dbuf->alloc = 0;
 
-  return buf != NULL;
+    return ret;
 }
 
 
 /*
- * Detach the buffer from dbuf structure.
- * The dbuf structure can be reused by
- * reinitializing it.
- *
- * See: dbuf_init()
- */
+    Destroy the dbuf structure and
+    free the buffer
+*/
 
-void *dbuf_detach(struct dbuf_s *dbuf)
-{
-  void *ret;
-
-  assert(dbuf != NULL);
-  assert(dbuf->alloc != 0);
-  assert(dbuf->buf != NULL);
-
-  ret = dbuf->buf;
-  dbuf->buf = NULL;
-  dbuf->len = 0;
-  dbuf->alloc = 0;
-
-  return ret;
+void dbuf_destroy( struct dbuf_s * dbuf ) {
+    if ( dbuf->buf )
+        free( dbuf_detach( dbuf ) );
+    dbuf->len = 0;
+    dbuf->alloc = 0;
 }
 
 
 /*
- * Destroy the dbuf structure and
- * free the buffer
- */
+    Delete dbuf structure on the heap:
+    destroy it and free the allocated space.
+    The user's responsablity is not to use
+    the pointer any more: the best think to do
+    is to set the pointer to NULL value.
 
-void dbuf_destroy(struct dbuf_s *dbuf)
-{
-  if (dbuf->buf)
-    free(dbuf_detach(dbuf));
-  dbuf->len = 0;
-  dbuf->alloc = 0;
+    See dbuf_new()
+*/
+
+void dbuf_delete( struct dbuf_s * dbuf ) {
+    dbuf_destroy( dbuf );
+    free( dbuf );
 }
 
 
 /*
- * Delete dbuf structure on the heap:
- * destroy it and free the allocated space.
- * The user's responsablity is not to use
- * the pointer any more: the best think to do
- * is to set the pointer to NULL value.
- *
- * See dbuf_new()
- */
+    Free detached buffer.
 
-void dbuf_delete(struct dbuf_s *dbuf)
-{
-  dbuf_destroy(dbuf);
-  free(dbuf);
-}
+    See dbuf_detach()
+*/
 
-
-/*
- * Free detached buffer.
- *
- * See dbuf_detach()
- */
-
-void dbuf_free(const void *buf)
-{
-  free((void *)buf);
+void dbuf_free( const void * buf ) {
+    free( ( void * )buf );
 }

@@ -9,7 +9,7 @@
     (at your option) any later version.
 
     pBlazASM is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    but WITHOUT ANY WARRANTY ; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
@@ -55,7 +55,7 @@ typedef enum _BUILD_STATE {
 static bool bMode = false ; // KCPSM mode, accepts 'NAMEREG' etc
 static bool bActive = true ; // conditional assembly mode
 static bool bCode = true ; // list code
-static int gPass = 0; // first or second pass
+static int gPass = 0 ; // first or second pass
 
 // source
 static const char * gSource ; // source filename for error printer
@@ -398,7 +398,7 @@ static error_t term( uint32_t * result, symbol_t * ( *current )(), symbol_t * ( 
         h = find_symbol( s, false, file_nbr ) ;
         if ( gPass == 1 ) {
             if ( h == NULL )
-                add_symbol( tUNDEF, stNONE, s, unknown_value, file_nbr );
+                add_symbol( tUNDEF, stNONE, s, unknown_value, file_nbr ) ;
             if ( h == NULL || h->type == tUNDEF ) {
                 val = 0xFFFFFFFF ;
                 break ;
@@ -707,12 +707,12 @@ static error_t build( int file_nbr ) {
 
     // process statement
     tok_first() ;
-    for ( state = bsINIT ; state != bsEND && state != bsDIS ; tok_next() ) {
+    for ( state = bsINIT ; state != bsEND /*&& state != bsDIS*/ ; tok_next() ) {
         oPC = gPC ;
         switch ( tok_current()->type ) {
         case tNONE :
             // empty line?
-            if ( state != bsINIT && state != bsLABELED )
+            if ( bActive && state != bsINIT && state != bsLABELED )
                 return etSYNTAX ;
             state = bsEND ;
             break ;
@@ -729,6 +729,10 @@ static error_t build( int file_nbr ) {
             if ( h != NULL && h->type != tUNDEF ) {
                 switch ( h->type ) {
                 case tLABEL :
+                    if ( ! bActive ) {
+                        state = bsEND ;
+                        break ;
+                    }
                     if ( state != bsINIT )
                         return etSYNTAX ;
                     if ( h->subtype != stDOT )
@@ -740,10 +744,12 @@ static error_t build( int file_nbr ) {
                 case tOPCODE :
                     if ( state != bsINIT && state != bsLABELED )
                         return etSYNTAX ;
-                    if ( bActive ) {
-                        tok_next() ;
-                        gPC += 1 ;
+                    if ( ! bActive ) {
+                        state = bsEND ;
+                        break ;
                     }
+                    gPC += 1 ;
+                    tok_next() ;
 
                     switch ( h->subtype ) {
                     case stMOVE3 :
@@ -821,10 +827,12 @@ static error_t build( int file_nbr ) {
                 case tDIRECTIVE :
                     tok_next() ;
                     switch ( h->subtype ) {
+                    // .IF
                     case stFI:
                         bActive = true ;
-                        state = bsDIS ;
+                        state = bsEND ;
                         break ;
+                    // .FI
                     case stIF:
                         if ( state != bsINIT )
                             return etSYNTAX ;
@@ -833,6 +841,7 @@ static error_t build( int file_nbr ) {
                         else
                             return e ;
                         break ;
+                    // .PAG
                     case stPAGE :
                         state = bsEND ;
                         break ;
@@ -841,11 +850,14 @@ static error_t build( int file_nbr ) {
                     case stORG :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result >= gCodeRange )		// within code range
                                 return etRANGE ;
-                            if ( bActive )
-                                gPC = result ;
+                            gPC = result ;
                         } else
                             return e ;
                         state = bsEND ;
@@ -854,31 +866,35 @@ static error_t build( int file_nbr ) {
                     case stESG :
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( symtok != NULL ) {
                             value.integer = gSCR ;
                             if ( !add_symbol( tVALUE, stINT, symtok->text, value, file_nbr ) )
                                 return etDOUBLE ;
                         }
-                        if ( bActive ) {
-                            if ( pESG <= 0 )
-                                return etSCRRNG ;
-                            gSCR = gESG[ --pESG ] ;
-                        }
+                        if ( pESG <= 0 )
+                            return etSCRRNG ;
+                        gSCR = gESG[ --pESG ] ;
                         state = bsEND ;
                         break ;
                     // .DSG
                     case stDSG :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result >= gScrSize ) // within data range
                                 return etSCRRNG ;
-                            if ( bActive ) {
-                                if ( pESG >= 255 )
-                                    return etSCRRNG ;
-                                gESG[ pESG++ ] = gSCR ; // backup
-                                gSCR = result ;
-                            }
+                            if ( pESG >= 255 )
+                                return etSCRRNG ;
+                            gESG[ pESG++ ] = gSCR ; // backup
+                            gSCR = result ;
                         } else
                             return e ;
                         break ;
@@ -886,14 +902,16 @@ static error_t build( int file_nbr ) {
                     case stALIGN :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result <= 0 )
                                 return etRANGE ;
-                            if ( bActive ) {
-                                gPC = ( gPC + ( result - 1 ) ) / result * result ;
-                                if ( gPC >= gCodeRange )	// within code range
-                                    return etRANGE ;
-                            }
+                            gPC = ( gPC + ( result - 1 ) ) / result * result ;
+                            if ( gPC >= gCodeRange )	// within code range
+                                return etRANGE ;
                         } else
                             return e ;
                         state = bsEND ;
@@ -902,11 +920,14 @@ static error_t build( int file_nbr ) {
                     case stEND :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result >= CODESIZE * 2 )	// within possible code range
                                 return etRANGE ;
-                            if ( bActive )
-                                gCodeRange = result + 1 ;
+                            gCodeRange = result + 1 ;
                         } else
                             return e ;
                         state = bsEND ;
@@ -915,23 +936,23 @@ static error_t build( int file_nbr ) {
                     case stSCRATCHPAD :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                            if ( bActive ) {
-                                if ( result > gCodeRange )	// within possible code range
-                                    return etRANGE ;
-                                gScrLoc = result * 2 ;
-                            }
+                            if ( result > gCodeRange )	// within possible code range
+                                return etRANGE ;
+                            gScrLoc = result * 2 ;
                         } else
                             return e ;
                         if ( comma() ) {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                                if ( bActive ) {
-                                    if ( result > 2 * gCodeRange )
-                                        return etSCRSIZE ;
-                                    gScrSize = result ;
-                                    if ( gSCR > gScrSize )	// after the fact
-                                        return etSCRRNG ;
-                                }
+                                if ( result > 2 * gCodeRange )
+                                    return etSCRSIZE ;
+                                gScrSize = result ;
+                                if ( gSCR > gScrSize )	// after the fact
+                                    return etSCRRNG ;
                             } else
                                 return e ;
                         } else
@@ -942,6 +963,10 @@ static error_t build( int file_nbr ) {
                     case stDEF :
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( symtok != NULL ) {
                             symbol_t * tok = tok_current() ;
                             int c = 2 ;
@@ -968,6 +993,10 @@ static error_t build( int file_nbr ) {
                     case stEQU :
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( symtok != NULL ) {
                             if ( tok_current()->type == tSTRING ) {
                                 // string value?
@@ -1002,6 +1031,10 @@ static error_t build( int file_nbr ) {
                     case stSET :
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( symtok != NULL ) {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                                 // normal expression?
@@ -1017,6 +1050,10 @@ static error_t build( int file_nbr ) {
                     case stCONSTANT :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         symtok = tok_next() ;
                         if ( symtok->type != tIDENT )
                             return etSYNTAX ;
@@ -1034,6 +1071,10 @@ static error_t build( int file_nbr ) {
                     case stNAMEREG :
                         if ( state != bsINIT )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         symtok = tok_next() ;
                         if ( symtok->type != tIDENT )
                             return etSYNTAX ;
@@ -1057,6 +1098,10 @@ static error_t build( int file_nbr ) {
                     case stDSIO :
                     case stDSRAM :
                     case stDSROM :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
                         if ( symtok != NULL ) {
@@ -1078,6 +1123,10 @@ static error_t build( int file_nbr ) {
                     case stWORD_LE :
                     case stLONG_BE :
                     case stLONG_LE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
                         value.integer = gSCR ;
@@ -1090,19 +1139,17 @@ static error_t build( int file_nbr ) {
                                 else
                                     return e ;
                             }
-                            if ( bActive ) {
-                                switch ( h->subtype ) {
-                                case stLONG_BE :
-                                case stLONG_LE :
-                                    gSCR += 4 ;
-                                    break;
-                                case stWORD_BE :
-                                case stWORD_LE :
-                                    gSCR += 2 ;
-                                    break;
-                                default :
-                                    gSCR += 1 ;
-                                }
+                            switch ( h->subtype ) {
+                            case stLONG_BE :
+                            case stLONG_LE :
+                                gSCR += 4 ;
+                                break ;
+                            case stWORD_BE :
+                            case stWORD_LE :
+                                gSCR += 2 ;
+                                break ;
+                            default :
+                                gSCR += 1 ;
                             }
                             if ( gSCR > gScrSize )
                                 return etSCRRNG ;
@@ -1113,31 +1160,36 @@ static error_t build( int file_nbr ) {
                     case stBUFFER :
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         value.integer = gSCR & 0xFF ;
-                        if ( symtok && !add_symbol( tVALUE, stINT, symtok->text, value, file_nbr ) )
+                        if ( symtok && ! add_symbol( tVALUE, stINT, symtok->text, value, file_nbr ) )
                             return etDOUBLE ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                            if ( bActive ) {
-                                gSCR += result ;
-                                if ( gSCR > gScrSize )
-                                    return etSCRRNG ;
-                            }
+                            gSCR += result ;
+                            if ( gSCR > gScrSize )
+                                return etSCRRNG ;
                         } else
                             return e ;
                         state = bsEND ;
                         break ;
                     // .TXT
                     case stTEXT :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
                         value.integer = gSCR & 0xFF ;
-                        if ( symtok && !add_symbol( tVALUE, stINT, symtok->text, value, file_nbr ) )
+                        if ( symtok && ! add_symbol( tVALUE, stINT, symtok->text, value, file_nbr ) )
                             return etDOUBLE ;
                         do {
                             if ( tok_current()->type == tSTRING ) {
                                 char * dup = convert_string( tok_current()->text ) ;
-                                if ( bActive )
-                                    gSCR += ( uint32_t )strlen( dup ) + 1 ;
+                                gSCR += ( uint32_t )strlen( dup ) + 1 ;
                                 free( dup ) ;
                             } else if ( tok_current()->type == tIDENT ) {
                                 char * dup = NULL ;
@@ -1145,8 +1197,7 @@ static error_t build( int file_nbr ) {
                                 if ( h == NULL || h->type != tVALUE || h->subtype != stSTRING )
                                     return etSYNTAX ;
                                 dup = convert_string( h->value.string ) ;
-                                if ( bActive )
-                                    gSCR += ( uint32_t )strlen( dup ) + 1 ;
+                                gSCR += ( uint32_t )strlen( dup ) + 1 ;
                                 free( dup ) ;
                             } else
                                 return etEXPR ;
@@ -1161,6 +1212,10 @@ static error_t build( int file_nbr ) {
                     case stHEX :
                     case stMEM :
                     case stCOE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         state = bsEND ;
@@ -1268,14 +1323,17 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                 switch ( h->type ) {
                 // opcodes
                 case tOPCODE :
+                    if ( ! bActive ) {
+                        state = bsEND ;
+                        break ;
+                    }
                     if ( state != bsINIT && state != bsLABELED )
                         return etSYNTAX ;
                     tok_next() ;
                     opcode = 0xFFFFFFFF ;
                     operand1 = 0 ;
                     operand2 = 0 ;
-                    if ( bActive )
-                        gPC += 1 ;
+                    gPC += 1 ;
                     switch ( h->subtype ) {
                     case stMOVE3 :
                         if ( !destreg( &operand1 ) )
@@ -1491,11 +1549,9 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                     if ( opcode == 0xFFFFFFFF )
                         return etINTERNAL ;
                     if ( oPC < gCodeRange ) {
-                        if ( bActive ) {
-                            gCode[ oPC ] = opcode ;
-                            *addr = oPC ;
-                            *code = opcode ;
-                        }
+                        gCode[ oPC ] = opcode ;
+                        *addr = oPC ;
+                        *code = opcode ;
                     } else
                         return etRANGE ;
                     state = bsEND ;
@@ -1506,7 +1562,7 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                     switch ( h->subtype ) {
                     case stFI:
                         bActive = true ;
-                        state = bsDIS ;
+                        state = bsEND ;
                         break ;
                     case stIF:
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE )
@@ -1517,60 +1573,78 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         state = bsEND ;
                         break ;
                     case stPAGE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         state = bsEND ;
                         break ;
                     case stADDRESS :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( !bMode )
                             return etNOTIMPL ;
                     // fallthrough
                     case stORG :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             *addr = result ;
                             if ( result >= gCodeRange ) // within code range
                                 return etRANGE ;
-                            if ( bActive )
-                                gPC = result ;
+                            gPC = result ;
                         } else
                             return e ;
                         break ;
                     // .ESG
                     case stESG :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        if ( bActive ) {
-                            if ( pESG <= 0 )
-                                return etSCRRNG ;
-                            *data = gSCR ;
-                            gSCR = gESG[ --pESG ] ;
-                            *addr = gSCR ;
-                        }
+                        if ( pESG <= 0 )
+                            return etSCRRNG ;
+                        *data = gSCR ;
+                        gSCR = gESG[ --pESG ] ;
+                        *addr = gSCR ;
                         break ;
                     case stDSG :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             *addr = result ;
                             if ( result >= gScrSize )// within data range
                                 return etSCRRNG ;
-                            if ( bActive ) {
-                                if ( pESG >= 255 )
-                                    return etSCRRNG ;
-                                gESG[ pESG++ ] = gSCR ; // backup
-                                gSCR = result ;
-                            }
+                            if ( pESG >= 255 )
+                                return etSCRRNG ;
+                            gESG[ pESG++ ] = gSCR ; // backup
+                            gSCR = result ;
                         } else
                             return e ;
                         break ;
                     case stALIGN :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result <= 0 )
                                 return etRANGE ;
-                            if ( bActive )
-                                gPC = ( gPC + ( result - 1 ) ) / result * result ;
+                            gPC = ( gPC + ( result - 1 ) ) / result * result ;
                             *addr = gPC ;
                         } else
                             return e ;
@@ -1579,56 +1653,62 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         state = bsEND ;
                         break ;
                     case stEND :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                             if ( result >= CODESIZE )
                                 return etRANGE ;
-                            if ( bActive ) {
-                                gCodeRange = result + 1 ;
-                                if ( gCodeRange == 64 )
-                                    ;
-                                else if ( gCodeRange == 256 )
-                                    ;
-                                else if ( gCodeRange == 1024 )
-                                    ;
-                                else if ( gCodeRange == 2048 )
-                                    ;
-                                else if ( gCodeRange == 4096 )
-                                    ;
-                                else
-                                    return etRANGE ;
-                            }
+                            gCodeRange = result + 1 ;
+                            if ( gCodeRange == 64 )
+                                ;
+                            else if ( gCodeRange == 256 )
+                                ;
+                            else if ( gCodeRange == 1024 )
+                                ;
+                            else if ( gCodeRange == 2048 )
+                                ;
+                            else if ( gCodeRange == 4096 )
+                                ;
+                            else
+                                return etRANGE ;
                             *addr = result ;
                         } else
                             return e ;
                         break ;
                     case stSCRATCHPAD :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                            if ( bActive ) {
-                                gScrLoc = result * 2 ;
-                                *addr = result ;
-                            }
+                            gScrLoc = result * 2 ;
+                            *addr = result ;
                         } else
                             return e ;
                         if ( comma() ) {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                                if ( bActive ) {
-                                    if ( result > CODESIZE )
-                                        return etSCRSIZE ;
-                                    gScrSize = result ;
-                                    if ( gSCR > gScrSize )
-                                        return etSCRRNG ;
-                                    *data = gScrSize ;
-                                }
+                                if ( result > CODESIZE )
+                                    return etSCRSIZE ;
+                                gScrSize = result ;
+                                if ( gSCR > gScrSize )
+                                    return etSCRRNG ;
+                                *data = gScrSize ;
                             } else
                                 return e ;
-                        } else if ( bActive )
+                        } else
                             gScrSize = 256 ;
                         break ;
                     case stDEF :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
                         while ( tok_current() -> type != tNONE )
@@ -1636,6 +1716,10 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         *data = 0xFFFFFFFF ;
                         break ;
                     case stEQU :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
                         // NO-OP, just eat tokens in an orderly way
@@ -1651,6 +1735,10 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                             return e ;
                         break ;
                     case stSET :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
                         e = etSYNTAX ;
@@ -1671,6 +1759,10 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                     case stDSIO :
                     case stDSRAM :
                     case stDSROM :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsSYMBOL )
                             return etSYNTAX ;
                         // NO-OP, just eat tokens in an orderly way
@@ -1681,36 +1773,39 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         } while ( comma() ) ;
                         break ;
                     case stBYTE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        if ( bActive )
-                            *addr = gSCR ;
-                        *data = 0xFFFFFFFF;
+                        *addr = gSCR ;
+                        *data = 0xFFFFFFFF ;
                         do {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                                 if ( result > 0xFF )
                                     return etOVERFLOW ;
-                                if ( bActive )
-                                    gData[ gSCR++ ] = ( uint8_t )result ;
+                                gData[ gSCR++ ] = ( uint8_t )result ;
                             } else if ( e == etEMPTY ) {
                                 // allow an empty expression list for generating a symbol only
                                 break ;
                             } else
                                 return e ;
-                            if ( bActive ) {
-                                if ( *data == 0xFFFFFFFF )
-                                    *data = result ;
-                            }
+                            if ( *data == 0xFFFFFFFF )
+                                *data = result ;
                             if ( gSCR > gScrSize )
                                 return etSCRRNG ;
                         } while ( comma() ) ;
                         break ;
                     case stWORD_BE :
                     case stWORD_LE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        if ( bActive )
-                            *addr = gSCR ;
+                        *addr = gSCR ;
                         *data = 0xFFFFFFFF ;
                         do {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
@@ -1718,22 +1813,18 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                                     return etOVERFLOW ;
                                 result &= 0xFFFF ;
                                 if ( h->subtype == stWORD_BE ) {
-                                    if ( bActive ) {
-                                        gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
-                                        if ( *data == 0xFFFFFFFF ) {
-                                            *data = ( result >> 8 ) & 0x00FF ;
-                                            *data |= ( result << 8 ) & 0xFF00 ;
-                                        }
+                                    gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
+                                    if ( *data == 0xFFFFFFFF ) {
+                                        *data = ( result >> 8 ) & 0x00FF ;
+                                        *data |= ( result << 8 ) & 0xFF00 ;
                                     }
                                 } else {
-                                    if ( bActive ) {
-                                        gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
-                                        if ( *data == 0xFFFFFFFF ) {
-                                            *data = ( result >> 0 ) & 0x00FF ;
-                                            *data |= ( result << 0 ) & 0xFF00 ;
-                                        }
+                                    gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
+                                    if ( *data == 0xFFFFFFFF ) {
+                                        *data = ( result >> 0 ) & 0x00FF ;
+                                        *data |= ( result << 0 ) & 0xFF00 ;
                                     }
                                     if ( gSCR > gScrSize )
                                         return etSCRRNG ;
@@ -1747,31 +1838,30 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         break ;
                     case stLONG_BE :
                     case stLONG_LE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        if ( bActive )
-                            *addr = gSCR ;
-                        *data = 0xFFFFFFFF;
+                        *addr = gSCR ;
+                        *data = 0xFFFFFFFF ;
                         do {
                             if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
                                 if ( h->subtype == stLONG_BE ) {
-                                    if ( bActive ) {
-                                        gData[ gSCR++ ] = ( result >> 24 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 16 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
-                                        if ( *data == 0xFFFFFFFF )
-                                            *data = ( result >> 24 ) & 0xFF ;
-                                    }
+                                    gData[ gSCR++ ] = ( result >> 24 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 16 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
+                                    if ( *data == 0xFFFFFFFF )
+                                        *data = ( result >> 24 ) & 0xFF ;
                                 } else {
-                                    if ( bActive ) {
-                                        gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 16 ) & 0x00FF ;
-                                        gData[ gSCR++ ] = ( result >> 24 ) & 0x00FF ;
-                                        if ( *data == 0xFFFFFFFF )
-                                            *data = ( result >> 0 ) & 0xFF ;
-                                    }
+                                    gData[ gSCR++ ] = ( result >> 0 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 8 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 16 ) & 0x00FF ;
+                                    gData[ gSCR++ ] = ( result >> 24 ) & 0x00FF ;
+                                    if ( *data == 0xFFFFFFFF )
+                                        *data = ( result >> 0 ) & 0xFF ;
                                 }
                             } else if ( e == etEMPTY ) {
                                 // allow an empty expression list for generating a symbol only
@@ -1786,27 +1876,32 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                         break ;
                     // .BUF
                     case stBUFFER :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        *data = 0xFFFFFFFF;
+                        *data = 0xFFFFFFFF ;
                         if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                            if ( bActive ) {
-                                *addr = gSCR ;
-                                *data = result ;
-                                while ( result-- )
-                                    gData [ gSCR++ ] = 0 ;
-                                if ( gSCR > gScrSize )
-                                    return etSCRRNG ;
-                            }
+                            *addr = gSCR ;
+                            *data = result ;
+                            while ( result-- )
+                                gData [ gSCR++ ] = 0 ;
+                            if ( gSCR > gScrSize )
+                                return etSCRRNG ;
                         } else
                             return e ;
                         break ;
                     // .TXT
                     case stTEXT :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT && state != bsSYMBOL )
                             return etSYNTAX ;
-                        if ( bActive )
-                            *addr = gSCR ;
+                        *addr = gSCR ;
                         *data = 0xFFFFFFFF ;
                         do {
                             if ( tok_current()->type == tSTRING || tok_current()->type == tIDENT ) {
@@ -1818,19 +1913,17 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                                     dup = convert_string( h->value.string ) ;
                                 } else
                                     dup = convert_string( tok_current()->text ) ;
-                                if ( bActive ) {
-                                    int i = 0 ;
-                                    if ( *data == 0xFFFFFFFF && strlen( dup ) > 0 )
-                                        *data = dup[ 0 ] ;
-                                    for ( i = 0 ; i < ( int )strlen( dup ) + 1 ; i += 1 )
-                                        gData[ gSCR++ ] = dup[ i ] & 0x00FF ;
-                                }
+                                int i = 0 ;
+                                if ( *data == 0xFFFFFFFF && strlen( dup ) > 0 )
+                                    *data = dup[ 0 ] ;
+                                for ( i = 0 ; i < ( int )strlen( dup ) + 1 ; i += 1 )
+                                    gData[ gSCR++ ] = dup[ i ] & 0x00FF ;
                                 free( dup ) ;
                                 if ( gSCR > gScrSize )
                                     return etSCRRNG ;
                             } else
                                 return etEXPR ;
-                            tok_next();
+                            tok_next() ;
                         } while ( comma() ) ;
                         break ;
                     case stEXEC :
@@ -1838,24 +1931,35 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                     case stHEX :
                     case stMEM :
                     case stCOE :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         return etNOTIMPL ;
                         break ;
                     case stCONSTANT :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         tok_next() ;
                         if ( !comma() )
                             return etCOMMA ;
                         // normal expression?
-                        if ( ( e = expression( &result, file_nbr ) ) == etNONE ) {
-                            //							if ( bActive )
-                            *code = result ;
-                        } else
+                        if ( ( e = expression( &result, file_nbr ) ) == etNONE )
+                            * code = result ;
+                        else
                             return e ;
                         break ;
                     case stNAMEREG :
+                        if ( ! bActive ) {
+                            state = bsEND ;
+                            break ;
+                        }
                         if ( state != bsINIT )
                             return etSYNTAX ;
                         if ( !bMode )
@@ -1872,19 +1976,26 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
                 // labels
                 case tGLABEL :
                 case tLABEL :
+                    if ( ! bActive ) {
+                        state = bsEND ;
+                        break ;
+                    }
                     if ( state != bsINIT )
                         return etSYNTAX ;
                     if ( h->value.integer != ( int )oPC && h->subtype != stDOT )
                         return etPHASING ;
                     tok_next()->type = tLABEL ; // just for formatting
                     h->value.integer = oPC ; // for dotted labels
-                    if ( bActive )
-                        *addr = h->value.integer ;
+                    *addr = h->value.integer ;
                     state = bsLABEL ;
                     break ;
                 // equated values
                 case tVALUE :
                 case tREGISTER :
+                    if ( ! bActive ) {
+                        state = bsEND ;
+                        break ;
+                    }
                     if ( state != bsINIT )
                         return etSYNTAX ;
                     symtok = h ;
@@ -1916,7 +2027,7 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
         }
     }
     // only comment may follow
-    if ( state != bsDIS && tok_current()->type != tNONE )
+    if ( state != bsDIS && state != bsEND && tok_current()->type != tNONE )
         return etEND ;
     return etNONE ;
 }
@@ -2095,7 +2206,7 @@ static char * file_gets( char * s, int n, FILE * stream ) {
 }
 
 bool pass1( source_t * Source, int file_nbr ) {
-    long end = Source->offset + Source->length;
+    long end = Source->offset + Source->length ;
     FILE * fsrc = NULL ;
     bool result = true ;
     char line[ 4096 ] ;
@@ -2149,17 +2260,17 @@ bool assembler( source_t * sources, char ** libfilenames,
     for ( h = 0 ; h < DATASIZE ; h += 1 )
         gData[ h ] = 0xDE00 ;
 
-    gPass = 1;
+    gPass = 1 ;
     gCodeRange = 1024 ;
     gPC = 0 ;
     gSCR = 0 ;
     gScrLoc = -1 ;
     gScrSize = 0x100 ;
     bMode = mode ;
-    bActive = true ;
     file_nbr = 1 ;
     for ( Source = sources ; Source->filename != NULL ; Source++, file_nbr++ ) {
-        if ( !pass1( Source, globals ? file_nbr : -1 ) ) {
+        bActive = true ;
+        if ( ! pass1( Source, globals ? file_nbr : -1 ) ) {
             result = false ;
             break ;
         }
@@ -2169,7 +2280,7 @@ bool assembler( source_t * sources, char ** libfilenames,
         goto finally ;
 
     // check for undefined symbols
-    if ( next_symbol( tUNDEF, NULL ) ) {
+    if ( 0 && next_symbol( tUNDEF, NULL ) ) {
         char ** lib ;
 
         // read all libraries and build library symbol table
@@ -2211,17 +2322,16 @@ bool assembler( source_t * sources, char ** libfilenames,
             fprintf( stderr, "? unable to create LST file '%s'\n", listfilename ) ;
             result = false ;
         }
-        fprintf( flist, "; created by Picoblaze Assembler V%ld.%ld.%ld (%s)\n", MAJOR, MINOR, BUILDS_COUNT, STATUS ) ;
+//        fprintf( flist, " ; created by Picoblaze Assembler %s\n", GIT_VERSION ) ;
     }
 
-    gPass = 2;
+    gPass = 2 ;
     bCode = listcode ;
     gCodeRange = 1024 ;
     gPC = 0 ;
     gSCR = 0 ;
     gScrLoc = -1 ;
     gScrSize = 0x100 ;
-    bActive = true ;
     file_nbr = 1 ;
 
     if ( bCode && flist != NULL ) {
@@ -2231,7 +2341,8 @@ bool assembler( source_t * sources, char ** libfilenames,
             fprintf( flist, "PB3\n" ) ;
     }
     for ( Source = sources ; Source->filename != NULL ; Source++, file_nbr += 1 ) {
-        long end = Source->offset + Source->length;
+        bActive = true ;
+        long end = Source->offset + Source->length ;
         gSource = Source->object ? Source->object : Source->filename ;
         fsrc = fopen( Source->filename, "r" ) ;
         if ( fsrc == NULL ) {
@@ -2240,7 +2351,7 @@ bool assembler( source_t * sources, char ** libfilenames,
             goto finally ;
         }
         if ( flist != NULL )
-            fprintf( flist, "; ---------- source file: %s\n", gSource ) ;
+            fprintf( flist, " ; ---------- source file: %s\n", gSource ) ;
         fseek( fsrc, Source->offset, SEEK_SET ) ;
         // pass 2, build code and scratchpad
         for ( gLinenr = 0 ;
@@ -2276,7 +2387,7 @@ bool assembler( source_t * sources, char ** libfilenames,
         for ( h = 0 ; h < gScrSize ; h += 2 ) {
             if ( ( ( gData [ h ] & 0xFF00 ) != 0xDE00 ) || ( ( gData [ h + 1 ] & 0xFF00 ) != 0xDE00 ) ) {
                 if ( gCode[( gScrLoc + h ) / 2 ] == 0xFFFC0000 )    // Data not overlapping used code
-                    gCode[( gScrLoc + h ) / 2 ] = ( gData[ h + 1 ] << 8 ) | gData[ h ];
+                    gCode[( gScrLoc + h ) / 2 ] = ( gData[ h + 1 ] << 8 ) | gData[ h ] ;
                 else
                     fprintf( stderr, "? data and code overlap at: 0x%03x\n", ( gScrLoc + h ) / 2 ) ;
             }

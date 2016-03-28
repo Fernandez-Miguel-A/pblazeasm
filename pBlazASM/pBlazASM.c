@@ -42,7 +42,7 @@
 #include "version.h"
 
 static void print_version( const char * text ) {
-    printf( "\n%s - Picoblaze Assembler V%ld.%ld.%ld (%s) (c) 2003-2013 Henk van Kampen\n", text, MAJOR, MINOR, BUILDS_COUNT, STATUS ) ;
+    printf( "\n%s - Picoblaze Assembler (c) 2003-2016 Henk van Kampen, Version %08x\n", text, GIT_VERSION ) ;
 }
 
 
@@ -221,7 +221,36 @@ int main( int argc, char ** argv ) {
 
         name = argv[ optind ] ;
         dot = strrchr( name, '.' ) ;
-        if ( dot && 0 == strcmp( dot, ".lib" ) ) {
+        if ( dot != NULL && 0 == strcmp( dot, ".txt" ) ) {
+            if ( bVerbose )
+                fprintf( stdout, "! Source list: %s\n", name ) ;
+
+            FILE * flst = NULL ;
+            flst = fopen( name, "r" ) ;
+            if ( flst == NULL )
+                fprintf( stderr, "? unable to open sources list '%s'", name ) ;
+            else {
+                // add symbols to table
+                char line[ 256 ] ;
+                while ( ! feof( flst ) ) {
+                    if ( nInputfile < 256 ) {
+                        if ( fgets( line, 256, flst ) == NULL )
+                            break ;
+                        char * p = strrchr( line, '\n' ) ;
+                        if ( p != NULL )
+                            *p = 0 ;
+                        if ( *line != '#' && strlen( line ) > 0 ) {
+                            name = strdup( line ) ;
+                            src_files[ nInputfile ].filename = name ;
+                            src_files[ nInputfile ].offset = 0 ;
+                            src_files[ nInputfile ].length = INT_MAX ;
+                            nInputfile++ ;
+                        }
+                    }
+                }
+                fclose( flst ) ;
+            }
+        } else if ( dot != NULL && 0 == strcmp( dot, ".lib" ) ) {
             if ( bVerbose )
                 fprintf( stdout, "! Library: %s\n", name ) ;
             if ( nLibfile < 256 )

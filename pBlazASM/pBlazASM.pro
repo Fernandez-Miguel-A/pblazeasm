@@ -11,9 +11,12 @@ CONFIG -= app_bundle
 CONFIG += c++11
 TEMPLATE = app
 
+DEFINES += GIT_VERSION=0x$$system(git describe --always)
+
 INCLUDEPATH += ../common
 
 SOURCES += \
+    ../common/pbDirectives.h \
     ../common/dbuf.c \
     ../common/dbuf_string.c \
     ../common/getopt.c \
@@ -34,5 +37,11 @@ SOURCES += \
     pbSymbols.c \
 
 DISTFILES += \
-    gpl-3.0.txt
+    gpl-3.0.txt \
+    sources.txt \
+    ../../USBM13/PicoChaze/config.psm \
+    ../../USBM13/PicoChaze/UART.psm \
+    ../../USBM13/PicoChaze/Inband.psm \
+    ../../USBM13/PicoChaze/USBMROM.psm \
+    ../../USBM13/PicoChaze/FE100.psm
 

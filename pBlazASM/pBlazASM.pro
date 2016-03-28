@@ -43,5 +43,7 @@ DISTFILES += \
     ../../USBM13/PicoChaze/UART.psm \
     ../../USBM13/PicoChaze/Inband.psm \
     ../../USBM13/PicoChaze/USBMROM.psm \
-    ../../USBM13/PicoChaze/FE100.psm
+    ../../USBM13/PicoChaze/FE100.psm \
+    ../../USBM13/PicoChaze/USBMROM.lst \
+    ../../../AppData/Roaming/QtProject/qtcreator/generic-highlighter/picoblaze.xml
 

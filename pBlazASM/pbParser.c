@@ -707,7 +707,7 @@ static error_t build( int file_nbr ) {
 
     // process statement
     tok_first() ;
-    for ( state = bsINIT ; state != bsEND /*&& state != bsDIS*/ ; tok_next() ) {
+    for ( state = bsINIT ; state != bsEND && state != bsDIS ; tok_next() ) {
         oPC = gPC ;
         switch ( tok_current()->type ) {
         case tNONE :
@@ -2011,7 +2011,7 @@ static error_t assemble( int file_nbr, uint32_t * addr, uint32_t * code, uint32_
             else {
                 tok_next()->type = tLABEL ; // just for formatting
                 tok_next()->subtype = stEQU ; // just for formatting
-                state = bsDIS ;
+                state = bsEND ;
             }
             break ;
         case tDCOLON :

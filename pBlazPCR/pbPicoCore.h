@@ -17,35 +17,38 @@
  *  along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <stdint.h>
+
+
 #define MAXMEM 4096
 #define MAXSCR 256
 
-typedef struct _instr {
+struct INST_t {
     uint32_t addr ;
     uint32_t code ;
     bool blank ;
     bool breadcrum ;
     bool label ;
-} INST_t ;
+} ;
 
-inline static uint32_t DestReg ( const int code )
+inline static uint8_t DestReg ( const int code )
 {
     return ( code >> 8 ) & 0xF ;
 }
 
-inline static uint32_t SrcReg ( const int code )
+inline static uint8_t SrcReg ( const int code )
 {
     return ( code >> 4 ) & 0xF ;
 }
 
-inline static uint32_t Constant ( const int code )
+inline static uint8_t Constant ( const int code )
 {
     return code & 0xFF ;
 }
 
-inline static uint32_t Address12 ( const int code )
+inline static uint16_t Address12 ( const int code )
 {
     return code & 0xFFF ;
 }
 
-bool writeVHD6 ( const char * strPSMfile, INST_t * Code, uint32_t * Data, uint64_t inst_map, int code_size, int stack_size, int pad_size, int bank_size, bool want_alu ) ;
+bool writeVHD6 ( const QString strPSMfile, INST_t * Code, uint32_t * Data, uint64_t inst_map, int code_size, int stack_size, int pad_size, int bank_size, bool want_alu ) ;

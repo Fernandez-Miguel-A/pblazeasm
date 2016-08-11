@@ -1,16 +1,18 @@
-TEMPLATE = app
+QT += core
+QT -= gui
+
+CONFIG += c++11
+
+TARGET = pBlazPCR
 CONFIG += console
 CONFIG -= app_bundle
-CONFIG -= qt
+
+TEMPLATE = app
 
 SOURCES += \
-    pbPicoCore.c \
-    pbLibgen.c \
-    pBlazPCR.c
+    pBlazPCR.cpp \
+    pbPicoCore.cpp
 
 HEADERS += \
-    version.h \
-    pbTypes.h \
-    pbPicoCore.h \
-    pbLibgen.h
+    pbPicoCore.h
 

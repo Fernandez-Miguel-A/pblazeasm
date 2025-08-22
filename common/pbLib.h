@@ -23,7 +23,11 @@
  * @file pbLib.h
  */
 
+#ifndef     pbLib_mio
+#define     pbLib_mio    1
+
 #include "lkar.h"
+#include <stdio.h>//_
 
 typedef struct {
     const char * filename ;
@@ -37,3 +41,4 @@ char * get_member_name (char *name, size_t *p_size, int allocate, FILE * libfp);
 size_t ar_get_header (struct ar_hdr *hdr, FILE * libfp, char **p_obj_name);
 int load_symbol_table (FILE * fp, const char * archive);
 int add_lib_obj (const char * name, source_t * libobj, int verbose);
+#endif

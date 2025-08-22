@@ -217,7 +217,8 @@ bool add_symbol( const type_e type, const subtype_e subtype, const char * text, 
 
 // get symbol with type, start search with p=NULL
 // returns NULL if no more symbols found
-const symbol_t * next_symbol( const type_e type, const symbol_t * p ) {
+//__const
+symbol_t * next_symbol( const type_e type, const symbol_t * p ) {
     if ( p == NULL )
         p = symbols ;
     else

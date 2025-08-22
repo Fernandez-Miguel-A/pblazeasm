@@ -17,6 +17,9 @@
     along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#ifndef     pbLexer_mio
+#define     pbLexer_mio    1
+
 #include <ctype.h>
 #include <string.h>
 #include <stdint.h>
@@ -59,7 +62,8 @@ symbol_t * tok_first( void ) {
     return ptok ;
 }
 
-inline symbol_t * tok_current( void ) {
+//inline
+symbol_t * tok_current( void ) {
     //    printf( "%s\n", ptok->text ) ;
     return ptok ;
 }
@@ -431,3 +435,5 @@ bool lex( char * line, const bool mode ) {
     }
     return false ;
 }
+
+#endif

@@ -17,13 +17,18 @@
  *  along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef     pbTypes_mio
+#define     pbTypes_mio    1
+
 #ifdef _MSC_VER
 #define inline
 #endif
 
+#include "stdbool.h"//_
+
 // token types
-typedef enum _TYPE {
-	tNONE = 0,
+typedef enum {//typedef enum _TYPE {
+    tNONE = 0,
 	tERROR,
 	tAT,
 	tLPAREN,
@@ -55,7 +60,7 @@ typedef enum _TYPE {
 } type_e ;
 
 // token subtypes
-typedef enum _SUBTYPE {
+typedef enum {//typedef enum _SUBTYPE {
 	stNONE = 0,
 	stCOMMENT,
 
@@ -157,19 +162,22 @@ typedef enum _SUBTYPE {
 	stDOT
 } subtype_e ;
 
+
 struct _SYMBOL ;
 
 // token and symbol type
-typedef	union _VALUE {
+typedef	union {//typedef	union _VALUE {
 	int integer ;
 	char * string ;
-	struct _SYMBOL * tokens ;
+    struct _SYMBOL * tokens ;//struct _SYMBOL * tokens ;
 } value_t ;
 
-typedef struct _SYMBOL {
+typedef struct _SYMBOL {//typedef struct _SYMBOL {
 	type_e type ;
 	subtype_e subtype ;
 	char * text ;
-	union _VALUE value ;
+    value_t value ;//union _VALUE value ;
     int filenbr ;
 } symbol_t ;
+
+#endif

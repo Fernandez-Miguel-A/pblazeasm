@@ -22,6 +22,9 @@
 // For compatability, pBlazIDE and KCPSM3 directives
 // are recognized and processed
 //
+#include "pbTypes.h"//_
+
+
 const symbol_t directives[] = {
     // pBlazASM
     { tDIRECTIVE, stORG,        ".ORG",    { 0 }, -1 },

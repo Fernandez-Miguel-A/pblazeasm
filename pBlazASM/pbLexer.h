@@ -18,6 +18,9 @@
     along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+
+#include "pbTypes.h"//_
+
 bool lex( char * line, const bool mode ) ;
 symbol_t * tok_current( void ) ;
 symbol_t * tok_next( void ) ;

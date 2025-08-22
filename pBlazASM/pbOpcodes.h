@@ -18,6 +18,8 @@
     along with pBlazASM.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "pbTypes.h"//_
+
 const symbol_t opcodes3[] = {
     // preferred mnemonics
     { tOPCODE, stMOVE3,   "ADD",      {0x18000}, -1 },

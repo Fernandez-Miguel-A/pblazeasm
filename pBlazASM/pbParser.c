@@ -267,7 +267,7 @@ static symbol_t * eval_next( void ) {
     @result evaluated value
 */
 static uint32_t eval( uint32_t * result, symbol_t * h, int file_nbr ) {
-    eval_ptok = h->value.tokens ;
+    eval_ptok = ( symbol_t*)h->value.tokens ;//__
     return expr( result, eval_current, eval_next, file_nbr ) ;
 }
 
@@ -704,6 +704,10 @@ static error_t build( int file_nbr ) {
     uint32_t result = 0 ;
     error_t e = etNONE ;
     value_t value ;
+    //
+    symbol_t * tok;
+    symbol_t _token;
+    int c, i;
 
     // process statement
     tok_first() ;
@@ -968,9 +972,9 @@ static error_t build( int file_nbr ) {
                             break ;
                         }
                         if ( symtok != NULL ) {
-                            symbol_t * tok = tok_current() ;
-                            int c = 2 ;
-                            int i ;
+                            tok = tok_current() ;///symbol_t * tok = tok_current() ;
+                            ///__ int c=2, i;
+                            c = 2;///
 
                             while ( tok_current()->type != tNONE ) {
                                 tok_next() ;
@@ -978,8 +982,9 @@ static error_t build( int file_nbr ) {
                             }
                             value.tokens = ( symbol_t * ) malloc( c * sizeof( symbol_t ) ) ;
                             for ( i = 0 ; i < c ; i += 1 ) {
-                                value.tokens[ i ] = tok[ i ] ;
-                                value.tokens[ i ].text = strdup( tok[ i ].text ) ;
+                                _token = tok[i];
+                                value.tokens[ i ] = _token ;
+                                value.tokens[ i ].text = strdup( _token.text ) ;
                             }
 
                             if ( !add_symbol( tVALUE, stTOKENS, symtok->text, value, file_nbr ) )
@@ -2248,7 +2253,7 @@ bool assembler( source_t * sources, char ** libfilenames,
     uint32_t h = 0 ;
     bool result = true ;
     uint32_t addr, code, data ;
-    const symbol_t * sym ;
+    symbol_t * sym ;//const symbol_t * sym ;
     int file_nbr ;
 
     // set up symbol table with keywords
